@@ -1,0 +1,17 @@
+{
+  "Name": "Exsample WLIB",
+  "Author": "Woowz11",
+  "Description": "",
+  "ModVersion": "0.0.1",
+  "GameVersion": "1.27.5",
+  "ThumbnailPath": "icon.png",
+  "EntryPoint": "WLIBExsample.Base",
+  "Tags": [
+  ],
+  "Scripts": [
+    "Script.cs"
+  ],
+  "Active": false,
+  "UGCIdentity": null,
+  "CreatorUGCIdentity": null
+}
