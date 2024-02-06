@@ -1,5 +1,5 @@
 {
-  "Name": "Exsample WLIB",
+  "Name": "WLIB Exsample",
   "Author": "Woowz11",
   "Description": "",
   "ModVersion": "0.0.1",
@@ -9,7 +9,7 @@
   "Tags": [
   ],
   "Scripts": [
-    "Script.cs"
+    "script.cs"
   ],
   "Active": false,
   "UGCIdentity": null,

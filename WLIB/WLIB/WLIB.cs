@@ -30,13 +30,13 @@ namespace WLIB{
 		
 		public static void OnLoad() /*При загрузке модификации*/
 		{
-			
+			InstallWLIB();
+			WL.InstallModification();
 		}
 		
         public static void Main() /*При открытии мира*/
         {
-			InstallWLIB();
-			WL.InstallModification();
+
 		}
 		
 		public static void OnUnload() /*При выгрузке модификации*/
