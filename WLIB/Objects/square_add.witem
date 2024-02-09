@@ -1,0 +1,6 @@
+Name: "Тестовый объект"
+Description: "Описание объекта"
+Category: "Misc."
+Object: "ppg:brick"
+ID: "square_add"
+Icon: "wlib:Resources/debug.png"

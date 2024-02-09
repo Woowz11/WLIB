@@ -188,6 +188,8 @@ namespace WLIB{
 					AddFileToModsList(file);
 				}
 			}
+			
+			WLC.Compile();
 		}
 		
 		/*Получить профиль модификации из пути*/

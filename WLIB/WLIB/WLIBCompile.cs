@@ -13,6 +13,7 @@ using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
 using System;
 using System.IO;
+using System.Text;
 using System.Linq;
 using System.Reflection;
 using System.Collections;
@@ -31,6 +32,13 @@ namespace WLIB{
  		public string Name = ""; /*Название файла*/
 	}
 	
+	public class WLIBProcedure{
+		public List<string> Code = new List<string>(); /*Данные внутри файла*/
+		public string Path = ""; /*Путь до файла*/
+		public string Mod = ""; /*Айди мода*/
+ 		public string Name = ""; /*Название файла*/
+	}
+	
 	public class WLIBModification{
 		public string ID = "";
 		
@@ -39,9 +47,9 @@ namespace WLIB{
 		public WLIBData SettingsWlib = null; /* settings.wlib */
 		public WLIBData ProceduresWlib = null; /* procedures.wlib */
 		public WLIBData ConfigWlib = null; /* config.wlib */
-		public List<string> Procedures = new List<string>(); /* *.wpro */
+		public Dictionary<string,WLIBProcedure> Procedures = new Dictionary<string,WLIBProcedure>(); /* *.wpro */
 		public Dictionary<string,WLIBData> Objects = new Dictionary<string,WLIBData>(); /* *.wobj */
-		public List<string> Prefabs = new List<string>(); /* *.wpre */
+		public Dictionary<string,WLIBProcedure> Prefabs = new Dictionary<string,WLIBProcedure>(); /* *.wpre */
 		public Dictionary<string,WLIBData> Items = new Dictionary<string,WLIBData>(); /* *.witem */
 		public Dictionary<string,WLIBData> Maps = new Dictionary<string,WLIBData>(); /* *.wmap */
 		public Dictionary<string,WLIBData> Materials = new Dictionary<string,WLIBData>(); /* *.wmat */
@@ -57,6 +65,47 @@ namespace WLIB{
 	
 	public static class WLC{
 		public static Dictionary<string,WLIBModification> WLIBMods = new Dictionary<string,WLIBModification>();
+		
+		public static Dictionary<string,WITEM> Elements_WITEM = new Dictionary<string,WITEM>();
+		
+		public static Dictionary<string,WSPRITE> Resources_Sprites = new Dictionary<string,WSPRITE>();
+		
+		/*Получить спайт из ID*/
+		public static Sprite ToSprite(this string id){
+			bool has = WLCREATE.Sprites.ContainsKey(id);
+			Sprite result = (has?WLCREATE.Sprites[id]:WLCREATE.ErrorSprite);
+			if(!has){Error("Unable to find texture under with ID ["+id+"]!");}
+			return result;
+		}
+		
+		#region ToLatin
+			public static string Cyrillic = "_AaБбВвГгДдЕеЁёЖжЗзИиЙйКкЛлМмНнОоПпРрСсТтУуФфХхЦцЧчШшЩщЪъЫыЬьЭэЮюЯя!?\"№;%:*()+-=#@$^&{}[]/\\~`";
+			public static string Latin = "_|A|a|B|b|V|v|G|g|D|d|E|e|E|e|J|j|Z|z|I|i|I|i|K|k|L|l|M|m|N|n|O|o|P|p|R|r|S|s|T|t|Y|y|F|f|H|h|C|c|CH|ch|JH|jh|JS|js|||||||E|e|Y|y|IA|ia|||||||||||||||||||||||||||";
+			public static Dictionary<char, string> mLookup;
+		#endregion
+		/*Превращает русские буквы в английские*/
+		public static string ToLatin(this string russian){
+			if (mLookup == null) {
+				mLookup = new Dictionary<char, string>();
+				var replace = Latin.Split('|');
+				for (int ix = 0; ix < Cyrillic.Length; ++ix) {
+					mLookup.Add(Cyrillic[ix], replace[ix]);
+				}
+			}
+			var buf = new StringBuilder(russian.Length);
+			foreach (char ch in russian) {
+				if (mLookup.ContainsKey(ch)) buf.Append(mLookup[ch]);
+				else buf.Append(ch);
+			}
+			return buf.ToString();
+		}
+		
+		/*Превращает в строку айди*/
+		public static string ToID(this string s){
+			string result = s.Replace(" ","_").ToLower();
+			result = result.ToLatin();
+			return result;
+		}
 		
 		/*Конвертирует string в char*/
 		public static char ToChar(this string s){
@@ -100,14 +149,14 @@ namespace WLIB{
 				string[] dat = result.Split(":".ToChar());
 				string param_ = dat[0].ToLower();
 				dat = dat.Skip(1).ToArray();
-				string values = String.Join("",dat);
+				string values = String.Join(":",dat);
 				d.Add(param_,values);
 			}
 			
 			wd.Data = d;
 			wd.Path = path;
 			if(mod!=null){ wd.Mod = mod.ID; }
-			wd.Name = Path.GetFileName(path).ToLower();
+			wd.Name = path.GetFileName().ToLower();
 			return wd;
 		}
 		
@@ -124,6 +173,7 @@ namespace WLIB{
 			return -1;
 		}
 		
+		/*Проверить строку на пустоту*/
 		public static bool IsEmpty(this string s){
 			return String.IsNullOrEmpty(s);
 		}
@@ -131,10 +181,13 @@ namespace WLIB{
 		/*Получить базовую строку из WLIBData*/
 		public static string Get(this WLIBData w, string name){
 			name = name.ToLower();
+			if(!w.Data.ContainsKey(name)){
+				return ":EMPTY:";
+			}
 			string result = w.Data[name];
 			if(result.IsEmpty()){
-				result = "ERROR";
 				Error("The variable ["+name+"] is completely empty!",w.Path,name.GetIndexForError(w.Data));
+				return ":EMPTY:";
 			}
 			return result;
 		}
@@ -142,15 +195,23 @@ namespace WLIB{
 		/*Получить строку из WLIBData*/
 		public static string GetString(this WLIBData w, string name){
 			string result = w.Get(name);
-			if(result.Substring(0,1)!="\"" || result.Substring(result.Length - 1)!="\""){
-				Error("The variable ["+name+"] is not a string!",w.Path,name.GetIndexForError(w.Data));
-				result = "ERROR";
-			}else{
-				result = result.Remove(0,1);
-				result = result.Remove(result.Length-1);
+			if(result!=":EMPTY:"){
+				if((result.Substring(0,1)!="\"" || result.Substring(result.Length - 1)!="\"")){
+					Error("The variable ["+name+"] is not a string!",w.Path,name.GetIndexForError(w.Data));
+					result = "ERROR";
+				}else{
+					result = result.Remove(0,1);
+					result = result.Remove(result.Length-1);
+				}
 			}
 			
 			return result;
+		}
+		
+		/*Получить название файла по пути без индекса*/
+		public static string GetFileName(this string path){
+			string result = Path.GetFileName(path);
+			return result.Split(".".ToChar())[0];
 		}
 		
 		/*Добавляет файлы в мод (Не скриптовые)*/
@@ -158,13 +219,29 @@ namespace WLIB{
 			string basepath = mod.PM.Path;
 			string[] paths = Directory.GetFiles(basepath,"*."+index,SearchOption.AllDirectories);
 			foreach(string path in paths){
-				string key = Path.GetFileName(path);
+				string key = path.GetFileName();
 				if(list.ContainsKey(key)){
 					Error("The element ["+mod.ID+":"+key+"] already exists! ["+path+" and "+list[key].Path+"]");
 				}else{
 					list.Add(key,path.ToWLIBData(mod));
 				}
 			}
+		}
+		
+		/*Добавляет ресурсы из мода в WLIB*/
+		public static void AddFileToModResource(this WLIBModification mod, string index){
+			string basepath = mod.PM.Path;
+			string[] paths = Directory.GetFiles(basepath,"*."+index,SearchOption.AllDirectories);
+			foreach(string path in paths){
+				if(index=="png"){
+					WLCC.c_WSPRITE(path,mod);
+				}
+			}
+		}
+		
+		/*Берёт ресурсы из мода в WLIB*/
+		public static void AddModificationWLIBResources(WLIBModification mod){
+			mod.AddFileToModResource("png");
 		}
 		
 		/*Добавлят модификацию в список модификаций WLIB*/
@@ -192,6 +269,22 @@ namespace WLIB{
 			mod.AddFileToMod("wtool",mod.Tools);
 			mod.AddFileToMod("wpow",mod.Powers);
 			mod.AddFileToMod("wweath",mod.Weather);
+			
+			AddModificationWLIBResources(mod);
+		}
+		
+		/*Скомпилировать элементы WITEM*/
+		public static void CompileWITEM(WLIBModification mod){
+			foreach(WLIBData data in mod.Items.Values.ToArray()){
+				WLCC.c_WITEM(data);
+			}
+		}
+		
+		/*Скомпилировать полученные элементы*/
+		public static void Compile(){
+			foreach(WLIBModification mod in WLIBMods.Values.ToArray()){
+				CompileWITEM(mod);
+			}
 		}
 		
 		/*Отправляет ошибку*/
@@ -211,7 +304,7 @@ namespace WLIB{
 				}
 			}
 			
-			WL.Print("[WLIB ERROR] "+result,WL.PrintType.All,true);
+			Debug.LogError("[WLIB ERROR] "+result);
 		}
 		
 	}

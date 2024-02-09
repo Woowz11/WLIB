@@ -37,7 +37,7 @@ namespace WLIB{
 		
         public static void Main() /*При открытии мира*/
         {
-
+			WLCREATE.CREATE();
 		}
 		
 		public static void OnUnload() /*При выгрузке модификации*/

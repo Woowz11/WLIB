@@ -1,0 +1,6 @@
+Name: "TEST"
+Description: "TEST"
+Category: "Misc."
+Object: "ppg:brick"
+ID: "TEST"
+Icon: "wlib:Resources/debug.png"
