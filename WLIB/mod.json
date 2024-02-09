@@ -2,7 +2,7 @@
   "Name": "WLIB",
   "Author": "Woowz11",
   "Description": "",
-  "ModVersion": "0.0.1a",
+  "ModVersion": "0.0.1b",
   "GameVersion": "1.27.5",
   "ThumbnailPath": "icon.png",
   "EntryPoint": "WLIB.Base",
@@ -11,7 +11,8 @@
   ],
   "Scripts": [
     "WLIB/WLIB.cs",
-    "WLIB/WLIBCode.cs"
+    "WLIB/WLIBCode.cs",
+    "WLIB/WLIBCompile.cs"
   ],
   "Active": true,
   "UGCIdentity": null,

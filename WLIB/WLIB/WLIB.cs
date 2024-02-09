@@ -20,18 +20,19 @@ using System.Collections.Generic;
 using TMPro;
 using Newtonsoft.Json;
 using JetBrains.Annotations;
+using WLIB;
 #endregion
 
 namespace WLIB{
 	public class Base{
 		private static void InstallWLIB(){
 			WL.UpdateDictionaryMods();
+			WL.Print("[WLIB] WLIB Installed!",WL.PrintType.Info);
 		}
 		
 		public static void OnLoad() /*При загрузке модификации*/
 		{
 			InstallWLIB();
-			WL.InstallModification();
 		}
 		
         public static void Main() /*При открытии мира*/

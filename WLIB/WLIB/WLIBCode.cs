@@ -20,13 +20,14 @@ using System.Collections.Generic;
 using TMPro;
 using Newtonsoft.Json;
 using JetBrains.Annotations;
+using WLIB;
 #endregion
 
 namespace WLIB{
 	
 	public class ProfileModification{
 		public string Name = ""; /*Название модификации*/
-		public string UniqueName = "";
+		public string DLLName = ""; /*Название DLL файла мода*/
 		public Sprite Icon; /*Иконка модификации*/
 		public string IconPath = ""; /*Позиция до иконки*/
 		public string ID = ""; /*Айди модификации*/
@@ -139,7 +140,7 @@ namespace WLIB{
 			ProfileModification PM = new ProfileModification();
 			PM.Path = path;
 			PM.Local = !steam;
-			PM.NeedWLIB = HasFile(path+"/modWLIB.json");
+			PM.NeedWLIB = HasFile(path+"/mod.wlib");
 			ModMetaData MMD = GetModMetaData(path, steam);
 			PM.Name = MMD.Name;
 			PM.Author = MMD.Author;
@@ -154,8 +155,12 @@ namespace WLIB{
 			PM.Tags = MMD.Tags;
 			PM.IconPath = MMD.ThumbnailPath;
 			PM.SteamID = MMD.UGCIdentity.ToLong();
-			//PM.UniqueName = MMD.GetUniqueName();
-
+			//PM.UniqueName = MMD.GetUniqueName(); <-- DLLName
+			
+			if(PM.NeedWLIB){
+				WLC.AddModificationWLIB(PM);
+			}
+			
 			Mods.Add(path,PM);
 		}
 		
@@ -189,18 +194,12 @@ namespace WLIB{
 		public static ProfileModification GetModificationProfile(string ID = "NEED_FIX_THIS", GetModProfileType getmodprofiletype = GetModProfileType.ID){
 			return null;
 		}
-		
-		/*Установка модификации*/
-		public static void InstallModification(ProfileModification pfm=null){
-			if(pfm==null){pfm=GetModificationProfile();}
-			Print("[WLIB] WLIB Installed!");
-		}
 				
 		/*Отправка сообщения*/
-		public static void Print(object sendable, WL.PrintType printtype = WL.PrintType.All){
+		public static void Print(object sendable, WL.PrintType printtype = WL.PrintType.All, bool DontAddWLIBPRINT = false){
 			string sendablestirng = sendable.ToString();
 			if(printtype==WL.PrintType.Game || printtype==WL.PrintType.All){ModAPI.Notify(sendablestirng);}
-			if(printtype==WL.PrintType.All){sendablestirng = "[WLIB Print] "+sendablestirng;}
+			if(printtype==WL.PrintType.All && !DontAddWLIBPRINT){sendablestirng = "[WLIB Print] "+sendablestirng;}
 			if(printtype==WL.PrintType.Info || printtype==WL.PrintType.All){Debug.Log(sendablestirng);}
 		}
 		

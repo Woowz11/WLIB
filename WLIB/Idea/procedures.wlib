@@ -1,0 +1,2 @@
+OnLoad: wlib:test("hi",100) --При загрузке мода
+OnUnload: wlib:test("bye", float.random(-10,10)) --При выгрузке мода

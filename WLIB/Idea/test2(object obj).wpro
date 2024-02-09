@@ -1,0 +1,3 @@
+obj.SetColor(Color(int.random(0,255),int.random(0,255),int.random(0,255),255)) --Даёт случайный цвет объекту
+
+Print(wlib:test(obj.Name,float.random(-1000,1000)))

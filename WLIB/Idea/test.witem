@@ -1,0 +1,5 @@
+Name: "Тестовый объект"
+Description: "Описание объекта"
+Category: "Misc."
+Object: "wlib.testobj"
+OnSpawn: wlib:test("spawn",5)
