@@ -14,6 +14,7 @@ using UnityEngine.SceneManagement;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Reflection;
 using System.Collections;
 using System.Collections.Generic;
@@ -54,6 +55,7 @@ namespace WLIB{
 	public static class WL{ /*Функции библиотеки*/
 		public static Dictionary<string,ProfileModification> Mods = new Dictionary<string,ProfileModification>(); /*Список установленых модов*/
 		public static long GameID = 1118200; /*Айди People Playground*/
+		public static string GameVersion = "";//{get{return GameVersion.Version;}}
 		
 		#region Assembly'
 		//public static Assembly A_JsonUtility = Assembly.LoadFrom("UnityEngine.JSONSerializeModule.dll");
@@ -87,6 +89,33 @@ namespace WLIB{
 		}
 		
 		#endregion
+		
+		/*Применить переменную к закрытым переменным*/
+	    public static void SetValue_(this object component, string variableName, object newValue)
+		{
+			var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static;
+			FieldInfo field = component.GetType().GetFields(flags).FirstOrDefault((FieldInfo f) => f.Name == variableName);
+			if (field == null)
+			{
+				WLC.Error("variable ["+variableName+"] not found");
+				return;
+			}
+			field.SetValue(component, newValue);
+		}
+		
+		/*Float в Int*/
+		public static int ToInt(this float i){
+			return (int)Math.Round(i);
+		}
+
+		/*Взять переменную из закрытых переменных*/
+		public static T GetValue_<T>(this object component, string fieldName)
+		{
+			var flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+			var field = component.GetType().GetFields(flags).FirstOrDefault((FieldInfo f) => f.Name == fieldName);
+			var result = field.GetValue(component);
+			return (T)result;
+		}
 		
 		/*Вызывает статичную функцию из DLL*/
 		public static object InvokeAssemblyStatic(Assembly A, string type, string method, Type[] parameters_base = null, object[] parameters = null){
@@ -199,6 +228,7 @@ namespace WLIB{
 				
 		/*Отправка сообщения*/
 		public static void Print(object sendable, WL.PrintType printtype = WL.PrintType.All, bool DontAddWLIBPRINT = false){
+			if(sendable==null){sendable="null";}
 			string sendablestirng = sendable.ToString();
 			if(printtype==WL.PrintType.Game || printtype==WL.PrintType.All){ModAPI.Notify(sendablestirng);}
 			if(printtype==WL.PrintType.All && !DontAddWLIBPRINT){sendablestirng = "[WLIB Print] "+sendablestirng;}

@@ -2,7 +2,7 @@
   "Name": "WLIB",
   "Author": "Woowz11",
   "Description": "",
-  "ModVersion": "0.0.1c",
+  "ModVersion": "0.0.1d",
   "GameVersion": "1.27.5",
   "ThumbnailPath": "icon.png",
   "EntryPoint": "WLIB.Base",

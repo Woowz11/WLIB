@@ -43,4 +43,37 @@ namespace WLIB{
 		public string Pixelated = "true"; /*Отсутствует размытие?*/
 		public string ID{get{return Mod+":"+Path;}}
 	}
+	
+	public class WPREFAB{
+		public string Name = "New WPREFAB";
+		public string FileName = "";
+		public string ID{get{return Mod+":"+(FileName.IsEmpty()?Name.ToID():FileName.ToID());}}
+		public string Mod = "";
+		public string Path = "";
+		public GameObject Object{get{return this.GetObject();} set{Object = value;}}
+		public WPROCEDURE Procedure = null;
+		
+		private GameObject Object_ = null;
+		private bool ObjectHas = false;
+		
+		public GameObject GetObject(){
+			if(this.ObjectHas == false){
+				var result = this.ToGameObject();
+				this.Object_ = result;
+				ObjectHas = true;
+				return result;
+			}else{
+				return this.Object_;
+			}
+		}
+	}
+	
+	public class WPROCEDURE{
+		public string Name;
+		public string FileName;
+		public string EnterFields;
+		public string Mod;
+		public string Path;
+		public List<string> Code = new List<string>();
+	}
 }

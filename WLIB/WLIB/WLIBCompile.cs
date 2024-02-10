@@ -31,14 +31,7 @@ namespace WLIB{
 		public string Mod = ""; /*Айди мода*/
  		public string Name = ""; /*Название файла*/
 	}
-	
-	public class WLIBProcedure{
-		public List<string> Code = new List<string>(); /*Данные внутри файла*/
-		public string Path = ""; /*Путь до файла*/
-		public string Mod = ""; /*Айди мода*/
- 		public string Name = ""; /*Название файла*/
-	}
-	
+
 	public class WLIBModification{
 		public string ID = "";
 		
@@ -47,9 +40,9 @@ namespace WLIB{
 		public WLIBData SettingsWlib = null; /* settings.wlib */
 		public WLIBData ProceduresWlib = null; /* procedures.wlib */
 		public WLIBData ConfigWlib = null; /* config.wlib */
-		public Dictionary<string,WLIBProcedure> Procedures = new Dictionary<string,WLIBProcedure>(); /* *.wpro */
+		public Dictionary<string,WPROCEDURE> Procedures = new Dictionary<string,WPROCEDURE>(); /* *.wpro */
 		public Dictionary<string,WLIBData> Objects = new Dictionary<string,WLIBData>(); /* *.wobj */
-		public Dictionary<string,WLIBProcedure> Prefabs = new Dictionary<string,WLIBProcedure>(); /* *.wpre */
+		public Dictionary<string,WPROCEDURE> Prefabs = new Dictionary<string,WPROCEDURE>(); /* *.wpre */
 		public Dictionary<string,WLIBData> Items = new Dictionary<string,WLIBData>(); /* *.witem */
 		public Dictionary<string,WLIBData> Maps = new Dictionary<string,WLIBData>(); /* *.wmap */
 		public Dictionary<string,WLIBData> Materials = new Dictionary<string,WLIBData>(); /* *.wmat */
@@ -64,11 +57,16 @@ namespace WLIB{
 	}
 	
 	public static class WLC{
+		public static WLIBModification PPG{get{return WLIBMods["ppg"];}}
+		
 		public static Dictionary<string,WLIBModification> WLIBMods = new Dictionary<string,WLIBModification>();
 		
+		public static Dictionary<string,WPREFAB> Elements_WPREFABS = new Dictionary<string,WPREFAB>();
 		public static Dictionary<string,WITEM> Elements_WITEM = new Dictionary<string,WITEM>();
 		
 		public static Dictionary<string,WSPRITE> Resources_Sprites = new Dictionary<string,WSPRITE>();
+		
+		public static Dictionary<string,string> IDtoSpawnableAssetID = new Dictionary<string,string>(){};
 		
 		/*Получить спайт из ID*/
 		public static Sprite ToSprite(this string id){
@@ -78,10 +76,47 @@ namespace WLIB{
 			return result;
 		}
 		
+		/*Получает SpawnableAsset из WPREFAB*/
+		public static SpawnableAsset ToSpawnableAsset(WPREFAB w){
+			if(w==null){ return null;}
+			GameObject prefab = w.Object;
+			SpawnableAsset sa =  ScriptableObject.CreateInstance<SpawnableAsset>();
+			sa.Prefab = prefab;
+			return sa;
+		}
+		
+		/*Получить WPREFAB по ID*/
+		public static WPREFAB GetWPREFAB(string id){
+			if(Elements_WPREFABS.ContainsKey(id)){
+				return Elements_WPREFABS[id];
+			}else{
+				Error("Cannot find game object ["+id+"]!");
+				return null;
+			}
+		}
+		
+		/*Скомпилировать объект*/
+		public static GameObject ToGameObject(this WPREFAB w){
+			GameObject result = null;
+			
+			if(w.Mod == "ppg"){
+				SpawnableAsset sa = ModAPI.FindSpawnable(IDtoSpawnableAssetID[w.FileName]);
+				if(sa==null){
+					Error("Cannot find the game object ["+w.FileName+"] in the People Playground files!");
+				}else{
+					result = sa.Prefab;
+				}
+			}else{
+				
+			}
+			
+			return result;
+		}
+		
 		#region ToLatin
-			public static string Cyrillic = "_AaБбВвГгДдЕеЁёЖжЗзИиЙйКкЛлМмНнОоПпРрСсТтУуФфХхЦцЧчШшЩщЪъЫыЬьЭэЮюЯя!?\"№;%:*()+-=#@$^&{}[]/\\~`";
-			public static string Latin = "_|A|a|B|b|V|v|G|g|D|d|E|e|E|e|J|j|Z|z|I|i|I|i|K|k|L|l|M|m|N|n|O|o|P|p|R|r|S|s|T|t|Y|y|F|f|H|h|C|c|CH|ch|JH|jh|JS|js|||||||E|e|Y|y|IA|ia|||||||||||||||||||||||||||";
-			public static Dictionary<char, string> mLookup;
+			private static string Cyrillic = "AaБбВвГгДдЕеЁёЖжЗзИиЙйКкЛлМмНнОоПпРрСсТтУуФфХхЦцЧчШшЩщЪъЫыЬьЭэЮюЯя!?\"№;%:*()+-=#@$^&{}[]/\\~`";
+			private static string Latin = "A|a|B|b|V|v|G|g|D|d|E|e|E|e|J|j|Z|z|I|i|I|i|K|k|L|l|M|m|N|n|O|o|P|p|R|r|S|s|T|t|Y|y|F|f|H|h|C|c|CH|ch|JH|jh|JS|js|||||||E|e|Y|y|IA|ia|||||||||||||||||||||||||||";
+			private static Dictionary<char, string> mLookup;
 		#endregion
 		/*Превращает русские буквы в английские*/
 		public static string ToLatin(this string russian){
