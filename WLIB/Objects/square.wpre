@@ -1,0 +1,8 @@
+Object base = LoadObject("ppg:brick")
+
+Prefab result = Prefab.new
+result.Name = "Square"
+
+result.Add(base)
+
+return result

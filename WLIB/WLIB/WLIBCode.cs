@@ -55,11 +55,10 @@ namespace WLIB{
 	public static class WL{ /*Функции библиотеки*/
 		public static Dictionary<string,ProfileModification> Mods = new Dictionary<string,ProfileModification>(); /*Список установленых модов*/
 		public static long GameID = 1118200; /*Айди People Playground*/
-		public static string GameVersion = "";//{get{return GameVersion.Version;}}
+		public static string GameVersion{get{return Application.version;}} /*Версия People Playground*/
 		
-		#region Assembly'
-		//public static Assembly A_JsonUtility = Assembly.LoadFrom("UnityEngine.JSONSerializeModule.dll");
-		#endregion
+		public static int ErrorNumber = -732800001; /*Число которое возвращается как ошибка*/
+		public static int EmptyNumber = -732800002; /*Число которое является пустым*/
 		
 		#region PathFunctions
 		
@@ -221,11 +220,6 @@ namespace WLIB{
 			WLC.Compile();
 		}
 		
-		/*Получить профиль модификации из пути*/
-		public static ProfileModification GetModificationProfile(string ID = "NEED_FIX_THIS", GetModProfileType getmodprofiletype = GetModProfileType.ID){
-			return null;
-		}
-				
 		/*Отправка сообщения*/
 		public static void Print(object sendable, WL.PrintType printtype = WL.PrintType.All, bool DontAddWLIBPRINT = false){
 			if(sendable==null){sendable="null";}

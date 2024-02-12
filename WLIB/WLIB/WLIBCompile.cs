@@ -41,7 +41,6 @@ namespace WLIB{
 		public WLIBData ProceduresWlib = null; /* procedures.wlib */
 		public WLIBData ConfigWlib = null; /* config.wlib */
 		public Dictionary<string,WPROCEDURE> Procedures = new Dictionary<string,WPROCEDURE>(); /* *.wpro */
-		public Dictionary<string,WLIBData> Objects = new Dictionary<string,WLIBData>(); /* *.wobj */
 		public Dictionary<string,WPROCEDURE> Prefabs = new Dictionary<string,WPROCEDURE>(); /* *.wpre */
 		public Dictionary<string,WLIBData> Items = new Dictionary<string,WLIBData>(); /* *.witem */
 		public Dictionary<string,WLIBData> Maps = new Dictionary<string,WLIBData>(); /* *.wmap */
@@ -231,8 +230,8 @@ namespace WLIB{
 		public static string GetString(this WLIBData w, string name){
 			string result = w.Get(name);
 			if(result!=":EMPTY:"){
-				if((result.Substring(0,1)!="\"" || result.Substring(result.Length - 1)!="\"")){
-					Error("The variable ["+name+"] is not a string!",w.Path,name.GetIndexForError(w.Data));
+				if((result.Substring(0,1)!="\"" || result.Last()!="\"")){
+					Error("The variable ["+name+": "+result+"] is not a string! Need at the beginning and at the end string (\")!",w.Path,name.GetIndexForError(w.Data));
 					result = "ERROR";
 				}else{
 					result = result.Remove(0,1);
@@ -241,6 +240,102 @@ namespace WLIB{
 			}
 			
 			return result;
+		}
+		
+		/*Получить число из WLIBData*/
+		public static float GetFloat(this WLIBData w, string name){
+			string result = w.Get(name).Replace("\"","").Replace(",",".");
+			float f = WL.EmptyNumber;
+			if(result!=":EMPTY:"){
+				if (float.TryParse(result, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out f) == false)
+				{
+					Error("The variable ["+name+": "+result+"] cannot be converted to float!");
+					f = WL.ErrorNumber;
+				}
+			}
+			
+			return f;
+		}
+		
+		/*Получить целое число из WLIBData*/
+		public static int GetInt(this WLIBData w, string name){
+			string result = w.Get(name).Replace("\"","").Replace(",",".");
+			int i = WL.EmptyNumber;
+			if(result!=":EMPTY:"){
+				if (int.TryParse(result, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out i) == false)
+				{
+					Error("The variable ["+name+": "+result+"] cannot be converted to int!");
+					i = WL.ErrorNumber;
+				}
+			}
+			
+			return i;
+		}
+		
+		private static List<string> StringBoolTrue = new List<string>() {"true","yes","on","truth","truly","really","right","enable","enabled","да","правда","включено","включить","тру"};
+		private static List<string> StringBoolFalse = new List<string>() {"false","no","off","lie","falsity","disable","disabled","нет","ложь","выключено","выключить","фалзе","фолзе"};
+		/*Получить bool из WLIBData*/
+		public static bool? GetBool(this WLIBData w, string name){
+			string result = w.Get(name).Replace("\"","");
+			string result_ = result;
+			bool? b = null;
+			if(result!=":EMPTY:"){
+				result = result.ToLower();
+				if(StringBoolTrue.Contains(result)){b=true;}
+				else if(StringBoolFalse.Contains(result)){b=false;}
+				else{
+					Error("The variable ["+name+": "+result_+"] cannot be converted to bool!");
+				}
+			}
+			
+			return b;
+		}
+		
+		/*Проверяет на наличие ненужных символов в названии файла*/
+		private static List<string> AcceptsSymbolsForFileName = new List<string>() {"a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","0","1","2","3","4","5","6","7","8","9","_","-"};
+		public static string NormalFileName(this string s){
+			string[] chars = s.SplitAll();
+			bool HasChar = false;
+			foreach(string chr in chars){
+				if(!(AcceptsSymbolsForFileName.Contains(chr,StringComparer.OrdinalIgnoreCase))){
+					HasChar = true;
+				}
+			}
+			if(HasChar){
+				Error("There are forbidden characters in the file name ["+s+"]! Allowed characters [abcdefghijklmnopqrstuvwxyz0123456789_-]!");
+				return "ERROR";
+			}
+			return s;
+		}
+		
+		/*Проверяет строку на наличие ( )*/
+		public static bool ItsNameForProcedure(this string s){
+			string[] chars = s.SplitAll();
+			bool Has1 = false, Has2 = false;
+			foreach(string c in chars){
+				if(c=="("){
+					if(Has1){
+						Error("There are too many \"(\" in the name of the procedure ["+s+"]!");
+						return false;
+					}else{
+						Has1 = true;
+					}
+				}
+				if(c==")"){
+					if(Has2){
+						Error("There are too many \")\" in the name of the procedure ["+s+"]!");
+						return false;
+					}else{
+						Has2 = true;
+					}
+				}
+			}
+			return (Has1 && Has2);
+		}
+		
+		/*Прочитать строки в файле и вернуть их как List<string>*/
+		public static List<string> ReadLines(this string path){
+			return File.ReadLines(path).ToList();
 		}
 		
 		/*Получить название файла по пути без индекса*/
@@ -254,13 +349,98 @@ namespace WLIB{
 			string basepath = mod.PM.Path;
 			string[] paths = Directory.GetFiles(basepath,"*."+index,SearchOption.AllDirectories);
 			foreach(string path in paths){
-				string key = path.GetFileName();
-				if(list.ContainsKey(key)){
-					Error("The element ["+mod.ID+":"+key+"] already exists! ["+path+" and "+list[key].Path+"]");
-				}else{
-					list.Add(key,path.ToWLIBData(mod));
+				string key = path.GetFileName().NormalFileName();
+				if(key!="ERROR"){
+					if(list.ContainsKey(key)){
+						Error("The element ["+mod.ID+":"+key+"] already exists! ["+path+" and "+list[key].Path+"]");
+					}else{
+						list.Add(key,path.ToWLIBData(mod));
+					}
 				}
 			}
+		}
+
+		/*Получает последний символ строки*/
+		public static string Last(this string s){
+			if(s.Length==0){return "";}
+			return s.Substring(s.Length-1);
+		}
+		
+		/*Добавляет файлы в мод (скриптовые)*/
+		public static void AddFileToModProcedure(this WLIBModification mod, string index){
+			bool ItsPrefab = (index=="wpre");
+			string basepath = mod.PM.Path;
+			string[] paths = Directory.GetFiles(basepath,"*."+index,SearchOption.AllDirectories);
+			foreach(string path in paths){
+				bool ItsError = false;
+				string key = (ItsPrefab?path.GetFileName().NormalFileName():path.GetFileName());
+				if(!ItsPrefab && !key.ItsNameForProcedure()){ItsError = true; Error("The name of the procedure ["+key+"] is non-correct! Probably missing parentheses!");}
+				string[] name_array = key.Replace(")","").Split("(".ToChar());
+				if(!ItsPrefab){
+					key = name_array[0];
+					key = key.NormalFileName();
+				}
+				Dictionary<string,WPROCEDURE> list = (ItsPrefab?mod.Prefabs:mod.Procedures); 
+				if(key!="ERROR" && !ItsError){
+					if(list.ContainsKey(key)){
+						Error("The element (procedure) ["+mod.ID+":"+key+"] already exists! ["+path+" and "+list[key].Path+"]");
+					}else{
+						WPROCEDURE proc = new WPROCEDURE();
+						if(!ItsPrefab){
+							if(name_array[1].Last()==","){
+								Error("In a procedure ["+key+"], incoming variables cannot end with \",\"!");
+							}else{
+								
+								string[] fields = name_array[1].Split(",".ToChar());
+								Dictionary<string,string> fields_result = new Dictionary<string,string>();
+								foreach(string field in fields){
+									string[] f = field.Split(" ".ToChar());
+									if(f.Length!=0 && f.Length!=1){
+										string val_ = "", typ_ = "";
+										if(f[0]==""){
+											if(f[1]==""){
+												Error("Incorrectly set the input variables to the procedure ["+key+"]!");
+											}else{
+												if(f[2]==""){
+													Error("Incorrectly set the input variables to the procedure! ["+key+"]");
+												}else{
+													val_ = f[2];
+													typ_ = f[1];
+												}
+											}
+										}else{
+											if(f[1]==""){
+												Error("Incorrectly set the input variables to the procedure! ["+key+"]");
+											}else{
+												val_ = f[0];
+												typ_ = f[1];
+											}
+										}
+									
+										if(fields_result.ContainsKey(val_)){
+											Error("The input variable ["+val_+"] is already such in the procedure ["+key+"]!");
+										}else{
+											fields_result.Add(val_,typ_);
+										}
+									}	
+								}
+								proc.EntryFields = fields_result;
+							}
+						}
+						
+						proc.Name = key;
+						proc.Mod = mod.ID;
+						proc.Path = path;
+						proc.Code = path.ReadLines();
+						foreach(string test in proc.EntryFields.Keys){
+							string test_ = proc.EntryFields[test];
+						}
+
+						list.Add(key,proc);
+					}
+				}
+			}
+			
 		}
 		
 		/*Добавляет ресурсы из мода в WLIB*/
@@ -293,9 +473,8 @@ namespace WLIB{
 			
 			mod.AddFileToMod("witem",mod.Items);
 			mod.AddFileToMod("wmap",mod.Maps);
-			//mod.AddFileToMod("wpro",mod.Procedures);
-			mod.AddFileToMod("wobj",mod.Objects);
-			//mod.AddFileToMod("wpre",mod.Prefabs);
+			mod.AddFileToModProcedure("wpro");
+			mod.AddFileToModProcedure("wpre");
 			mod.AddFileToMod("wmat",mod.Materials);
 			mod.AddFileToMod("wcat",mod.Catridges);
 			mod.AddFileToMod("wpar",mod.Particles);

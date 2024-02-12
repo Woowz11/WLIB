@@ -28,19 +28,18 @@ namespace WLIB{
 	public static class WLCREATE{
 		
 		public static Dictionary<string,Sprite> Sprites = new Dictionary<string,Sprite>();
-		public static Sprite ErrorSprite{get{return ModAPI.LoadSprite("Resources/error.png");}}
+		public static Sprite ErrorSprite, EmptyIconSprite;
 		
 		public static bool LoadedVanillaPrefabs = false;
+		public static bool ResourcesLoaded = false;
 		/*Добавление одного префаба из ppg*/
 		public static void CreatePPG_AddPrefab(WLIBModification mod, string Name){
 			string id = Name.ToID();
-			WL.Print("ADD "+id+" NAME:"+Name);
 			WLC.IDtoSpawnableAssetID.Add(id,Name);
 			WPREFAB prefab = new WPREFAB();
 			prefab.Mod = "ppg";
 			prefab.Name = Name;
 			prefab.FileName = id;
-			var TEST = prefab.ID;
 			WLC.Elements_WPREFABS.Add(prefab.ID,prefab);
 		}
 		
@@ -80,7 +79,7 @@ namespace WLIB{
 		public static void l_Resources(){
 			/*Загрузка спрайтов*/
 			foreach(WSPRITE sprite in WLC.Resources_Sprites.Values){
-				Sprite result = ModAPI.LoadSprite(sprite.Path);
+				Sprite result = ModAPI.LoadSprite(sprite.Path,sprite.Size,sprite.Pixelated);
 				if (result == null){
 					result = ErrorSprite;
 				}
@@ -93,7 +92,8 @@ namespace WLIB{
 			Modification spawnable = new Modification();
 			spawnable.NameOverride = element.Name;
 			spawnable.DescriptionOverride = element.Description;
-			spawnable.ThumbnailOverride = (element.Icon.IsEmpty()?ModAPI.LoadSprite("Resources/empty.png"):element.Icon.ToSprite());
+			WL.Print("To icon ["+element.Icon+"]");
+			spawnable.ThumbnailOverride = (element.Icon.IsEmpty()?EmptyIconSprite:element.Icon.ToSprite());
 			spawnable.CategoryOverride = ModAPI.FindCategory("Misc.");
 			spawnable.NameToOrderByOverride = element.GameID;
 			SpawnableAsset sa = WLC.ToSpawnableAsset(WLC.GetWPREFAB(element.Object));
@@ -103,9 +103,24 @@ namespace WLIB{
 			ModAPI.Register( spawnable );
 		}
 		
+		public static void l_WPREFAB(WPREFAB p){
+			/*СОЗДАВАТЬ ПРЕФАБ И ДОБАВЛЯТЬ ЕГО!!!!!!!!*/
+		}
+		
 		public static void CREATE(){
-			CreatePPG();
-			l_Resources();
+			if(!ResourcesLoaded){
+				ErrorSprite = ModAPI.LoadSprite("Resources/error.png");
+				EmptyIconSprite = ModAPI.LoadSprite("Resources/empty.png");
+			
+				l_Resources();
+			
+				foreach(WPREFAB element in WLC.Elements_WPREFABS.Values.ToArray()){
+					l_WPREFAB(element);
+				}
+				CreatePPG();
+				
+				ResourcesLoaded = true;
+			}
 			
 			foreach(WITEM element in WLC.Elements_WITEM.Values.ToArray()){
 				l_WITEM(element);

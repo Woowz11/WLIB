@@ -39,8 +39,8 @@ namespace WLIB{
 	public class WSPRITE{
 		public string Mod = "";
 		public string Path = ""; /*Путь до текстуры*/
-		public string Size = "1"; /*Размер текстуры (размер_текстуры*Size)*/
-		public string Pixelated = "true"; /*Отсутствует размытие?*/
+		public float Size = 1; /*Размер текстуры (размер_текстуры*Size)*/
+		public bool Pixelated = true; /*Отсутствует размытие?*/
 		public string ID{get{return Mod+":"+Path;}}
 	}
 	
@@ -69,11 +69,13 @@ namespace WLIB{
 	}
 	
 	public class WPROCEDURE{
-		public string Name;
-		public string FileName;
-		public string EnterFields;
+		public string Name = "new_wprocedure"; /*Название*/
+		public Dictionary<string,string> EntryFields = new Dictionary<string,string>(); /*Введённые переменные*/
 		public string Mod;
 		public string Path;
 		public List<string> Code = new List<string>();
+		
+		/*Экстравагантные*/
+		public bool HasReturn; /*В процедуре есть return*/
 	}
 }
