@@ -106,7 +106,12 @@ namespace WLIB{
 					result = sa.Prefab;
 				}
 			}else{
-				
+				if(WLCREATE.CompiledPrefabs.ContainsKey(w.ID)){
+					return WLCREATE.CompiledPrefabs[w.ID];
+				}else{
+					result = w.RunPrefab();
+					WLCREATE.CompiledPrefabs.Add(w.ID,result);
+				}
 			}
 			
 			return result;
@@ -272,8 +277,8 @@ namespace WLIB{
 			return i;
 		}
 		
-		private static List<string> StringBoolTrue = new List<string>() {"true","yes","on","truth","truly","really","right","enable","enabled","да","правда","включено","включить","тру"};
-		private static List<string> StringBoolFalse = new List<string>() {"false","no","off","lie","falsity","disable","disabled","нет","ложь","выключено","выключить","фалзе","фолзе"};
+		public static List<string> StringBoolTrue = new List<string>() {"true","yes","on","truth","truly","really","right","enable","enabled","да","правда","включено","включить","тру"};
+		public static List<string> StringBoolFalse = new List<string>() {"false","no","off","lie","falsity","disable","disabled","нет","ложь","выключено","выключить","фалзе","фолзе"};
 		/*Получить bool из WLIBData*/
 		public static bool? GetBool(this WLIBData w, string name){
 			string result = w.Get(name).Replace("\"","");
@@ -284,7 +289,7 @@ namespace WLIB{
 				if(StringBoolTrue.Contains(result)){b=true;}
 				else if(StringBoolFalse.Contains(result)){b=false;}
 				else{
-					Error("The variable ["+name+": "+result_+"] cannot be converted to bool!");
+					Error("The variable ["+name+": "+result_+"] cannot be converted to boolean!");
 				}
 			}
 			
@@ -386,11 +391,12 @@ namespace WLIB{
 						Error("The element (procedure) ["+mod.ID+":"+key+"] already exists! ["+path+" and "+list[key].Path+"]");
 					}else{
 						WPROCEDURE proc = new WPROCEDURE();
+						bool HasError = false;
 						if(!ItsPrefab){
 							if(name_array[1].Last()==","){
-								Error("In a procedure ["+key+"], incoming variables cannot end with \",\"!");
+								HasError = true;
+								Error("In a procedure ["+mod.ID+":"+key+"], incoming variables cannot end with \",\"!");
 							}else{
-								
 								string[] fields = name_array[1].Split(",".ToChar());
 								Dictionary<string,string> fields_result = new Dictionary<string,string>();
 								foreach(string field in fields){
@@ -399,10 +405,12 @@ namespace WLIB{
 										string val_ = "", typ_ = "";
 										if(f[0]==""){
 											if(f[1]==""){
-												Error("Incorrectly set the input variables to the procedure ["+key+"]!");
+												HasError = true;
+												Error("Incorrectly set the input variables to the procedure ["+mod.ID+":"+key+"]!");
 											}else{
 												if(f[2]==""){
-													Error("Incorrectly set the input variables to the procedure! ["+key+"]");
+													HasError = true;
+													Error("Incorrectly set the input variables to the procedure! ["+mod.ID+":"+key+"]");
 												}else{
 													val_ = f[2];
 													typ_ = f[1];
@@ -410,7 +418,8 @@ namespace WLIB{
 											}
 										}else{
 											if(f[1]==""){
-												Error("Incorrectly set the input variables to the procedure! ["+key+"]");
+												HasError = true;
+												Error("Incorrectly set the input variables to the procedure! ["+mod.ID+":"+key+"]");
 											}else{
 												val_ = f[0];
 												typ_ = f[1];
@@ -418,25 +427,34 @@ namespace WLIB{
 										}
 									
 										if(fields_result.ContainsKey(val_)){
-											Error("The input variable ["+val_+"] is already such in the procedure ["+key+"]!");
+											HasError = true;
+											Error("The input variable ["+val_+"] is already such in the procedure ["+mod.ID+":"+key+"]!");
 										}else{
 											fields_result.Add(val_,typ_);
 										}
 									}	
 								}
-								proc.EntryFields = fields_result;
+								if(fields_result.Count>16){HasError = true; Error("No more than 16 variables can be loaded into a procedure ["+mod.ID+":"+key+"]!");}else{
+								proc.EntryFields = fields_result;}
 							}
 						}
+						
+						if(!HasError){
 						
 						proc.Name = key;
 						proc.Mod = mod.ID;
 						proc.Path = path;
-						proc.Code = path.ReadLines();
-						foreach(string test in proc.EntryFields.Keys){
-							string test_ = proc.EntryFields[test];
+						List<string> c = new List<string>();
+						foreach(string c_ in path.ReadLines()){
+							c.Add(c_.Split("#".ToChar())[0]); /*Удаление комментариев*/
 						}
-
-						list.Add(key,proc);
+						proc.Code = c;
+						proc.ThisPrefab = ItsPrefab;
+						proc.Compile();
+						
+						if(proc.Broken){Error("Procedure/Prefab ["+mod.ID+":"+key+"] could not be loaded due to a broken script!");}else{
+						if(ItsPrefab&&(!proc.HasReturn || proc.ReturnType!="prefab")){Error("Prefab ["+mod.ID+":"+key+"] does not contain a 'return' or the return is not of prefab type!");}else{
+						list.Add(key,proc);}}}
 					}
 				}
 			}
@@ -494,9 +512,17 @@ namespace WLIB{
 			}
 		}
 		
+		/*Скомпилировать элементы WPREFAB*/
+		public static void CompileWPREFAB(WLIBModification mod){
+			foreach(WPROCEDURE data in mod.Prefabs.Values.ToArray()){
+				WLCC.c_WPREFAB(data);
+			}
+		}
+		
 		/*Скомпилировать полученные элементы*/
 		public static void Compile(){
 			foreach(WLIBModification mod in WLIBMods.Values.ToArray()){
+				CompileWPREFAB(mod);
 				CompileWITEM(mod);
 			}
 		}

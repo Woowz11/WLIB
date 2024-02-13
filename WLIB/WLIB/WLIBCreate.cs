@@ -28,6 +28,7 @@ namespace WLIB{
 	public static class WLCREATE{
 		
 		public static Dictionary<string,Sprite> Sprites = new Dictionary<string,Sprite>();
+		public static Dictionary<string,GameObject> CompiledPrefabs = new Dictionary<string,GameObject>();
 		public static Sprite ErrorSprite, EmptyIconSprite;
 		
 		public static bool LoadedVanillaPrefabs = false;
@@ -92,7 +93,6 @@ namespace WLIB{
 			Modification spawnable = new Modification();
 			spawnable.NameOverride = element.Name;
 			spawnable.DescriptionOverride = element.Description;
-			WL.Print("To icon ["+element.Icon+"]");
 			spawnable.ThumbnailOverride = (element.Icon.IsEmpty()?EmptyIconSprite:element.Icon.ToSprite());
 			spawnable.CategoryOverride = ModAPI.FindCategory("Misc.");
 			spawnable.NameToOrderByOverride = element.GameID;
@@ -102,11 +102,7 @@ namespace WLIB{
 			
 			ModAPI.Register( spawnable );
 		}
-		
-		public static void l_WPREFAB(WPREFAB p){
-			/*СОЗДАВАТЬ ПРЕФАБ И ДОБАВЛЯТЬ ЕГО!!!!!!!!*/
-		}
-		
+
 		public static void CREATE(){
 			if(!ResourcesLoaded){
 				ErrorSprite = ModAPI.LoadSprite("Resources/error.png");
@@ -114,9 +110,6 @@ namespace WLIB{
 			
 				l_Resources();
 			
-				foreach(WPREFAB element in WLC.Elements_WPREFABS.Values.ToArray()){
-					l_WPREFAB(element);
-				}
 				CreatePPG();
 				
 				ResourcesLoaded = true;

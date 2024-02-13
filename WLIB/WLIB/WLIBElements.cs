@@ -34,6 +34,11 @@ namespace WLIB{
 		
 		public string Mod = "";
 		public string ID{get{return (GameID.IsEmpty()?Mod+":"+Name.ToID():Mod+":"+GameID); }}
+		
+		/*Процедуры*/
+		public string p_OnSpawn = ""; /*Когда спавнят предмет*/
+		public string p_OnDestroy = ""; /*Когда удаляют предмет*/
+		public string p_OnLoad = ""; /*Когда загружается кнопка выбора предмета*/
 	}
 	
 	public class WSPRITE{
@@ -66,16 +71,28 @@ namespace WLIB{
 				return this.Object_;
 			}
 		}
+		
+		/*Процедуры*/
+		public string p_OnCreated = ""; /*Когда создан префаб*/
+		public string p_OnDestroy = ""; /*Когда уничтожен префаб*/
 	}
 	
 	public class WPROCEDURE{
 		public string Name = "new_wprocedure"; /*Название*/
 		public Dictionary<string,string> EntryFields = new Dictionary<string,string>(); /*Введённые переменные*/
+		public Dictionary<string,WP_Value> Values = new Dictionary<string,WP_Value>(); /*Переменные использующиеся в процедуре*/
 		public string Mod;
 		public string Path;
 		public List<string> Code = new List<string>();
 		
+		public bool Broken = false;
+		public bool ThisPrefab = false;
 		/*Экстравагантные*/
-		public bool HasReturn; /*В процедуре есть return*/
+		public bool HasReturn = false; /*В процедуре есть return*/
+		public string ReturnType = ""; /*Тип возращяемого*/
+		
+		public void Compile(){
+			Broken = this.CheckErrors(ThisPrefab);
+		}
 	}
 }

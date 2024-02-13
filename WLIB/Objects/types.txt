@@ -1,0 +1,12 @@
+Type - Информация о переменной, её тип - test.Type
+Object - Игровой объект, GameObject - Prefab.ConvertToObject
+Int - Целое число - 5
+Float - Дробное число - 2.63
+String - Строка - "Hello!"
+Bool - Переключатель - false
+Vector2 - 2 дробных числа - Vector2.new(10,-5.5)
+Vector3 - 3 дробных числа, цвет - Vector3.new(10,-5.5,8.25)
+Vector4 - 4 дробных числа, цвет (с альфа каналом) - Vector4.new(10,-5.5,8.25,0)
+Prefab - Объект состоящий из Object - Prefab.new
+Procedure - Процедура - Procedure.new("wlib:test()")
+Array[Type] - Список определённых переменных - Array[Int](0,1,2,3,4,5,6,7,8,9)

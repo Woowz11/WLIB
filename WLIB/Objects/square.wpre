@@ -1,8 +1,11 @@
-Object base = LoadObject("ppg:brick")
-
+Prefab base = LoadPrefab("ppg:brick")
+Object obj = base.ConvertToObject #ЭТО ЧТО??? #ДВА КОМЕНТА?!
+       #АЛАХ!!!
 Prefab result = Prefab.new
 result.Name = "Square"
 
-result.Add(base)
+result.Add(obj) #БУЭЭЭ
 
 return result
+
+#КОММЕНТ
